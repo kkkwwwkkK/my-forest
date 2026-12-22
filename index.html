@@ -10,7 +10,8 @@ label{display:block}label>input{width:100%}form>*{width:100%;margin-top:10px}but
 .row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #26372c;padding:10px 0}.row span{flex:1}small{display:block;color:#a9b8ac}
 #forest{display:flex;flex-wrap:wrap;align-items:flex-end;min-height:180px;border-bottom:14px solid #2f4a32;border-radius:8px;background:linear-gradient(160deg,#2b4535,#0f1c15 60%)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:#0b1410;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
-nav button{flex:1;font-size:.7rem;padding:10px 0}[hidden]{display:none!important}
+nav button{flex:1;font-size:.7rem;padding:10px 0}#dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}#dex>div{background:#1d2b22;border-radius:8px;padding:10px}#dex i{display:block;font-size:2.2rem;font-style:normal}#dex i.no{filter:brightness(0) invert(.3)}
+[hidden]{display:none!important}
 </style></head><body><main>
 <h1>MY FOREST</h1>
 <section data-p="HOME"><h2>今日使える金額</h2><strong id="day"></strong><h2>今週使える金額</h2><strong id="week"></strong><small id="note"></small></section>
@@ -21,6 +22,7 @@ nav button{flex:1;font-size:.7rem;padding:10px 0}[hidden]{display:none!important
 <input name="amount" type="number" inputmode="numeric" min="1" placeholder="金額（円）" required>
 <select name="category" id="cat"></select><input name="date" type="date" required><input name="memo" placeholder="メモ（任意）"><button class="on">記録する</button></form>
 <section data-p="HOME RECORD"><h2>記録</h2><div id="list"></div></section>
+<section data-p="FOREST"><h2 id="dexcount"></h2><div id="dex"></div></section>
 <section data-p="ASSETS"><h2>資産管理</h2><p>次の段階で作ります。</p></section>
 <form data-p="GOALS" id="plan"><h2>今月の予算を決める</h2>
 <label>今月の収入の見込み（円）<input name="income" type="number" inputmode="numeric" min="0" required></label>
@@ -31,7 +33,13 @@ nav button{flex:1;font-size:.7rem;padding:10px 0}[hidden]{display:none!important
 <script>
 const KEY='my-forest-v1',$=id=>document.getElementById(id);
 const CATS={支出:['食費','交通費','娯楽','交際費','日用品','家賃','光熱費','通信費','その他'],収入:['給料','アルバイト','お小遣い','臨時収入','その他']};
-const PLANTS=['🌳','🌲','🌿','☘️','🌼','🌾','🪴','🍃','🍄'];
+// [名前, 絵, レア度, 説明]
+const SP=[['ブナ','🌳',0,'丸い樹冠をつくる広葉樹。'],['スギ','🌲',0,'まっすぐ伸びる針葉樹。'],['ワラビ','🌿',0,'明るい林に生えるシダ。'],['スギゴケ','🟢',0,'小さなスギのような形の苔。'],['ノギク','🌼',0,'秋の野に咲く草花。'],['ススキ','🌾',0,'穂が風にゆれる野草。'],
+['ヤマツツジ','🌺',1,'山を赤くいろどる低木。'],['フジ','💐',1,'木にからんで花を垂らすつる植物。'],['シイタケ','🍄',1,'倒れた広葉樹に生えるキノコ。'],
+['ヤマザクラ','🌸',2,'葉と花が同じころに開くサクラ。'],['イロハモミジ','🍁',2,'手のひら形の葉が赤く色づく。'],
+['屋久杉','🏞️',3,'屋久島で長い年月を生きたスギ。'],['ギンリョウソウ','🤍',3,'光合成をしない白い植物。']];
+const RN=['Common','Rare','Epic','Legendary'],RW=[60,25,12,3];
+function pick(prev){let x=Math.random()*100,r=0;while(r<3&&x>=RW[r])x-=RW[r++];const c=SP.filter(p=>p[2]===r&&p[0]!==prev);return c[Math.floor(Math.random()*c.length)]}
 const today=()=>new Date().toLocaleDateString('sv-SE'),yen=n=>n.toLocaleString('ja-JP')+'円';
 let list=[],page='HOME';
 try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
@@ -49,7 +57,17 @@ function budget(){
  $('week').textContent=yen(Math.floor((free+wk)*(last-start+1)/(end-start+1)-wk));
  $('note').textContent=`今月の残り予算 ${yen(free)}（月末まで）。実際の残高ではありません。`;
 }
+let dex={};try{dex=JSON.parse(localStorage.getItem(KEY+'-dex'))||{}}catch(e){}
+const saveDex=()=>{try{localStorage.setItem(KEY+'-dex',JSON.stringify(dex))}catch(e){}};
+// 前の版で生えた植物も図鑑に入れる
+for(const r of list){const p=SP.find(p=>p[0]===r.sp)||SP.find(p=>p[1]===r.plant);if(p&&!dex[p[0]])dex[p[0]]=new Date(r.id).toLocaleDateString('sv-SE')}saveDex();
+function drawDex(){
+ $('dexcount').textContent=`植物図鑑 ${SP.filter(p=>dex[p[0]]).length} / ${SP.length}`;
+ $('dex').replaceChildren(...SP.map(([n,i,r,text])=>{const found=dex[n],c=el('div',''),pic=el('i',i);if(!found)pic.className='no';
+  c.append(pic,el('b',found?n:'？？？'),el('small',RN[r]));if(found)c.append(el('small',text),el('small','発見日 '+found));return c}));
+}
 function render(){
+ drawDex();
  budget();
  document.querySelectorAll('[data-p]').forEach(e=>e.hidden=!e.dataset.p.split(' ').includes(page));
  for(const [id,t] of [['inc','収入'],['exp','支出']])$(id).textContent=yen(list.filter(r=>r.type===t&&r.date.startsWith(today().slice(0,7))).reduce((a,r)=>a+r.amount,0));
@@ -66,8 +84,10 @@ function render(){
 }
 $('type').onchange=cats;
 $('form').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
- const choices=PLANTS.filter(p=>p!==list[list.length-1]?.plant);
- list.push({...f,amount:Number(f.amount),id:Date.now(),plant:choices[Math.floor(Math.random()*choices.length)]});
+ const [sp,plant]=pick(list[list.length-1]?.sp),isNew=!dex[sp];
+ list.push({...f,amount:Number(f.amount),id:Date.now(),plant,sp});
+ if(isNew){dex[sp]=today();saveDex()}
+ alert((isNew?'新発見！ ':'')+plant+' '+sp+'が生えました');
  save();e.target.reset();cats();e.target.date.value=today();render()};
 if(plan)for(const k in plan)$('plan').elements[k].value=plan[k];
 $('plan').onsubmit=e=>{e.preventDefault();plan=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));
