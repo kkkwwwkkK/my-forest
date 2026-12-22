@@ -83,9 +83,21 @@ function drawForest(){
   else if(name==='フジ'){g=P('M0 0C-15 -30 15 -55 0 -85','#55412f',3);for(let i=0;i<24;i++)g+=C((i%4-1.5)*11+rnd()*4,-85+rnd()*32,3,i%2?'#8d7bb0':'#a999c6')}
   else if(name==='シイタケ'){for(const x of[-7,8])g+=P(`M${x-2} 0V-10H${x+2}V0Z`,'#d8cbb0')+P(`M${x-9} -9Q${x} -23 ${x+9} -9Z`,'#8a5a38')}
   else{const fl={ノギク:'#c9c3e6',ギンリョウソウ:'#e8eee6'}[name];for(let i=0;i<7;i++){const dx=(i-3)*5,h=16+rnd()*18;g+=P(`M${dx/2} 0Q${dx/2} ${-h/2} ${dx} ${-h}`,fl&&name!=='ノギク'?fl:'#8f9a58',1.6)+C(dx,-h,fl?3.5:1.8,fl||'#cbb783')}}
-  return {z,svg:`<g transform="translate(${x} ${185+z*105}) scale(${k})" opacity="${.45+z*.55}">${g}</g>`}
+  return {z,svg:`<g transform="translate(${x} ${185+z*105}) scale(${k*1.4})" opacity="${.45+z*.55}">${g}</g>`}
  }).sort((a,b)=>a.z-b.z);
- $('forest').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="あなたの森"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9db39c"/><stop offset=".65" stop-color="#3f5b47"/><stop offset="1" stop-color="#1b2a1d"/></linearGradient></defs><rect width="400" height="300" fill="url(#sky)"/><path d="M0 185Q100 165 200 182T400 175V300H0Z" fill="#26372a"/>${items.map(i=>i.svg).join('')}<path d="M60 0H105L230 300H140ZM220 0H245L370 300H310Z" fill="#fff6cf" opacity=".09"/></svg>`;
+ // 背景の林と地面（記録の数には含めない景色）
+ let m=7;const R=()=>(m=m*48271%2147483647)/2147483647,O=(x,y,rx,ry,c,o=1)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity="${o}"/>`;
+ let back='',floor='',top='';
+ [['#7f9a86',26,2.5,182],['#4d6a57',16,5,194],['#263b2e',9,10,208]].forEach(([c,n,w,base],l)=>{
+  let g='';for(let i=0;i<n;i++){const x=(i+R())*400/n,t=w*(.6+R()*.8),lean=(R()-.5)*14;g+=`<path d="M${x-t} ${base+R()*10}Q${x-t/3} 100 ${x+lean-t/3} -10H${x+lean+t/3}Q${x+t/3} 100 ${x+t} ${base+R()*10}Z" fill="${c}"/>`;
+   for(let j=0;j<9;j++)g+=O(x+lean+(R()-.5)*60,R()*(70-l*12),6+R()*16,4+R()*9,c,.75)}
+  back+=`<g filter="url(#b${l})">${g}</g><rect y="${90+l*30}" width="400" height="110" fill="url(#mist)"/>`});
+ for(let i=0;i<900;i++){const t=R()**.8,y=184+t*116;floor+=O(R()*400,y,.6+t*3*R(),.4+t*1.3*R(),['#3b4a25','#52632f','#5a4429','#1c2a1a','#6f5b34','#40603a'][i%6],.85)}
+ for(const [x,y,r] of [[40,235,20],[345,210,13],[365,272,26]])floor+=O(x,y+r*.45,r*1.2,r*.3,'#000',.35)+O(x,y,r,r*.6,'#4b524a')+O(x-r*.15,y-r*.3,r*.75,r*.3,'#587038');
+ floor+=`<path d="M85 262L215 238" stroke="#3d2d20" stroke-width="15" stroke-linecap="round"/><path d="M88 256L212 233" stroke="#56703a" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 6 3 7"/>`;
+ for(let i=0;i<220;i++)top+=O(R()*400,R()**2*65-8,3+R()*8,2+R()*4,['#101d15','#1b2f21','#2b4630'][i%3]);
+ const blur=(id,v)=>`<filter id="${id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${v}"/></filter>`;
+ $('forest').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="あなたの森"><defs>${blur('b0',2.2)+blur('b1',1.1)+blur('b2',.3)+blur('ray',7)}<linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#c3cfae"/><stop offset=".7" stop-color="#6d8a72"/></linearGradient><linearGradient id="mist" x2="0" y2="1"><stop offset="0" stop-color="#b9cbb4" stop-opacity="0"/><stop offset=".7" stop-color="#b9cbb4" stop-opacity=".22"/><stop offset="1" stop-color="#b9cbb4" stop-opacity="0"/></linearGradient><linearGradient id="soil" x2="0" y2="1"><stop offset="0" stop-color="#47583c"/><stop offset="1" stop-color="#141c10"/></linearGradient><radialGradient id="edge" r=".75"><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".65"/></radialGradient></defs><rect width="400" height="300" fill="url(#sky)"/>${back}<path d="M0 188Q100 172 200 186T400 180V300H0Z" fill="url(#soil)"/>${floor}${items.map(i=>i.svg).join('')}${top}<path d="M70 0H105L225 300H145ZM225 0H243L355 300H305Z" fill="#fff3c4" opacity=".13" filter="url(#ray)"/><rect width="400" height="300" fill="url(#edge)"/></svg>`;
 }
 function render(){
  drawDex();
