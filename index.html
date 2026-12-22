@@ -8,7 +8,7 @@ strong{display:block;font-size:2.2rem}
 input,select,button{font:inherit;color:inherit;background:#1d2b22;border:1px solid #33463a;border-radius:8px;padding:10px}
 label{display:block}label>input{width:100%}form>*{width:100%;margin-top:10px}button.on{background:#9caf96;color:#0b1410}
 .row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #26372c;padding:10px 0}.row span{flex:1}small{display:block;color:#a9b8ac}
-#forest{display:flex;flex-wrap:wrap;align-items:flex-end;min-height:180px;border-bottom:14px solid #2f4a32;border-radius:8px;background:linear-gradient(160deg,#2b4535,#0f1c15 60%)}
+#forest svg{display:block;width:100%;border-radius:8px;margin-top:8px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:#0b1410;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;font-size:.7rem;padding:10px 0}#dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}#dex>div{background:#1d2b22;border-radius:8px;padding:10px}#dex i{display:block;font-size:2.2rem;font-style:normal}#dex i.no{filter:brightness(0) invert(.3)}
 [hidden]{display:none!important}
@@ -66,13 +66,34 @@ function drawDex(){
  $('dex').replaceChildren(...SP.map(([n,i,r,text])=>{const found=dex[n],c=el('div',''),pic=el('i',i);if(!found)pic.className='no';
   c.append(pic,el('b',found?n:'？？？'),el('small',RN[r]));if(found)c.append(el('small',text),el('small','発見日 '+found));return c}));
 }
+// 木や草を絵で描く（同じ記録はいつも同じ場所・形になる）
+function drawForest(){
+ const C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,P=(d,c,w)=>w?`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:`<path d="${d}" fill="${c}"/>`;
+ const items=list.map(r=>{
+  let n=r.id%2147483647;const rnd=()=>(n=n*48271%2147483647)/2147483647;rnd();rnd();
+  const name=r.sp||(SP.find(p=>p[1]===r.plant)||SP[5])[0];
+  const tree=['ブナ','スギ','屋久杉','ヤマザクラ','イロハモミジ'].includes(name);
+  const x=15+rnd()*370,z=tree?rnd()*.7:.35+rnd()*.65,k=(.4+z*.7)*(.8+rnd()*.4);
+  let g='';
+  if(name==='スギ'||name==='屋久杉'){const w=name==='屋久杉'?16:6;g=P(`M${-w/2} 0L-3 -100H3L${w/2} 0Z`,'#4a3628');for(let i=0;i<5;i++)g+=P(`M0 ${-145+i*20}L${15+i*5} ${-108+i*20}H${-15-i*5}Z`,i%2?'#24483a':'#2e5744')}
+  else if(tree){const c={ヤマザクラ:['#c99aa4','#e0bcc2'],イロハモミジ:['#8e3b2b','#b4603a']}[name]||['#35603a','#4f7a45'];g=P('M-5 0L-3 -75H3L5 0Z','#55412f')+P('M0 -55L-18 -82M0 -62L18 -90','#55412f',3);for(let i=0;i<28;i++)g+=C((rnd()-.5)*70,-95+(rnd()-.5)*46,6+rnd()*9,c[i%2])}
+  else if(name==='ワラビ'){for(let i=-3;i<=3;i++)g+=P(`M0 0Q${i*7} -38 ${i*14} ${-20+Math.abs(i)*3}`,'#5d8a4c',3)}
+  else if(name==='スギゴケ'){for(let i=0;i<24;i++)g+=C((rnd()-.5)*40,-rnd()*7,3+rnd()*3,i%2?'#4f7236':'#6b8c42')}
+  else if(name==='ヤマツツジ'){for(let i=0;i<22;i++)g+=C((rnd()-.5)*36,-6-rnd()*20,i%3?6:3,i%3?'#3d6338':'#c4523f')}
+  else if(name==='フジ'){g=P('M0 0C-15 -30 15 -55 0 -85','#55412f',3);for(let i=0;i<24;i++)g+=C((i%4-1.5)*11+rnd()*4,-85+rnd()*32,3,i%2?'#8d7bb0':'#a999c6')}
+  else if(name==='シイタケ'){for(const x of[-7,8])g+=P(`M${x-2} 0V-10H${x+2}V0Z`,'#d8cbb0')+P(`M${x-9} -9Q${x} -23 ${x+9} -9Z`,'#8a5a38')}
+  else{const fl={ノギク:'#c9c3e6',ギンリョウソウ:'#e8eee6'}[name];for(let i=0;i<7;i++){const dx=(i-3)*5,h=16+rnd()*18;g+=P(`M${dx/2} 0Q${dx/2} ${-h/2} ${dx} ${-h}`,fl&&name!=='ノギク'?fl:'#8f9a58',1.6)+C(dx,-h,fl?3.5:1.8,fl||'#cbb783')}}
+  return {z,svg:`<g transform="translate(${x} ${185+z*105}) scale(${k})" opacity="${.45+z*.55}">${g}</g>`}
+ }).sort((a,b)=>a.z-b.z);
+ $('forest').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="あなたの森"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9db39c"/><stop offset=".65" stop-color="#3f5b47"/><stop offset="1" stop-color="#1b2a1d"/></linearGradient></defs><rect width="400" height="300" fill="url(#sky)"/><path d="M0 185Q100 165 200 182T400 175V300H0Z" fill="#26372a"/>${items.map(i=>i.svg).join('')}<path d="M60 0H105L230 300H140ZM220 0H245L370 300H310Z" fill="#fff6cf" opacity=".09"/></svg>`;
+}
 function render(){
  drawDex();
  budget();
  document.querySelectorAll('[data-p]').forEach(e=>e.hidden=!e.dataset.p.split(' ').includes(page));
  for(const [id,t] of [['inc','収入'],['exp','支出']])$(id).textContent=yen(list.filter(r=>r.type===t&&r.date.startsWith(today().slice(0,7))).reduce((a,r)=>a+r.amount,0));
  $('count').textContent=`森の様子：植物 ${list.length} 株`;
- $('forest').replaceChildren(...list.map(r=>{const s=el('span',r.plant);s.style.fontSize=22+r.id%5*7+'px';return s}));
+ drawForest();
  const sorted=[...list].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  $('list').replaceChildren(...(page==='HOME'?sorted.slice(0,5):sorted).map(r=>{
   const row=el('div',''),name=el('span',r.category),del=el('button','削除');row.className='row';
