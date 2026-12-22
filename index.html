@@ -8,12 +8,13 @@ strong{display:block;font-size:2.2rem}
 input,select,button{font:inherit;color:inherit;background:#1d2b22;border:1px solid #33463a;border-radius:8px;padding:10px}
 label{display:block}label>input{width:100%}form>*{width:100%;margin-top:10px}button.on{background:#9caf96;color:#0b1410}
 .row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #26372c;padding:10px 0}.row span{flex:1}small{display:block;color:#a9b8ac}
-#forest svg{display:block;width:100%;border-radius:8px;margin-top:8px}
+#forest canvas{display:block;width:100%;border-radius:8px;margin-top:8px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:#0b1410;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;font-size:.7rem;padding:10px 0}#dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}#dex>div{background:#1d2b22;border-radius:8px;padding:10px}#dex i{display:block;font-size:2.2rem;font-style:normal}#dex i.no{filter:brightness(0) invert(.3)}
 [hidden]{display:none!important}
 </style></head><body><main>
 <h1>MY FOREST</h1>
+<section data-p="HOME ASSETS"><h2>現在の総資産</h2><strong id="total"></strong></section>
 <section data-p="HOME"><h2>今日使える金額</h2><strong id="day"></strong><h2>今週使える金額</h2><strong id="week"></strong><small id="note"></small></section>
 <section data-p="HOME"><h2>今月の収入</h2><strong id="inc"></strong><h2>今月の支出</h2><strong id="exp"></strong></section>
 <section data-p="HOME FOREST"><h2 id="count"></h2><div id="forest"></div></section>
@@ -23,7 +24,7 @@ nav button{flex:1;font-size:.7rem;padding:10px 0}#dex{display:grid;grid-template
 <select name="category" id="cat"></select><input name="date" type="date" required><input name="memo" placeholder="メモ（任意）"><button class="on">記録する</button></form>
 <section data-p="HOME RECORD"><h2>記録</h2><div id="list"></div></section>
 <section data-p="FOREST"><h2 id="dexcount"></h2><div id="dex"></div></section>
-<section data-p="ASSETS"><h2>資産管理</h2><p>次の段階で作ります。</p></section>
+<form data-p="ASSETS" id="assets"><h2>今持っている金額</h2><label>現金（円）<input name="現金" type="number" inputmode="numeric" min="0" placeholder="0"></label><label>銀行預金（円）<input name="銀行預金" type="number" inputmode="numeric" min="0" placeholder="0"></label><label>電子マネー（円）<input name="電子マネー" type="number" inputmode="numeric" min="0" placeholder="0"></label><label>投資（円）<input name="投資" type="number" inputmode="numeric" min="0" placeholder="0"></label><label>その他（円）<input name="その他" type="number" inputmode="numeric" min="0" placeholder="0"></label><button class="on">保存する</button><small>記録しても自動では増減しません。残高が変わったら入れ直してください。</small></form>
 <form data-p="GOALS" id="plan"><h2>今月の予算を決める</h2>
 <label>今月の収入の見込み（円）<input name="income" type="number" inputmode="numeric" min="0" required></label>
 <label>固定費の合計（家賃・光熱費・通信費）<input name="fixed" type="number" inputmode="numeric" min="0" required></label>
@@ -66,38 +67,43 @@ function drawDex(){
  $('dex').replaceChildren(...SP.map(([n,i,r,text])=>{const found=dex[n],c=el('div',''),pic=el('i',i);if(!found)pic.className='no';
   c.append(pic,el('b',found?n:'？？？'),el('small',RN[r]));if(found)c.append(el('small',text),el('small','発見日 '+found));return c}));
 }
-// 木や草を絵で描く（同じ記録はいつも同じ場所・形になる）
+// 森を1枚の絵として描く。同じ記録はいつも同じ場所・形になる
 function drawForest(){
- const C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,P=(d,c,w)=>w?`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:`<path d="${d}" fill="${c}"/>`;
- const items=list.map(r=>{
-  let n=r.id%2147483647;const rnd=()=>(n=n*48271%2147483647)/2147483647;rnd();rnd();
-  const name=r.sp||(SP.find(p=>p[1]===r.plant)||SP[5])[0];
-  const tree=['ブナ','スギ','屋久杉','ヤマザクラ','イロハモミジ'].includes(name);
-  const x=15+rnd()*370,z=tree?rnd()*.7:.35+rnd()*.65,k=(.4+z*.7)*(.8+rnd()*.4);
-  let g='';
-  if(name==='スギ'||name==='屋久杉'){const w=name==='屋久杉'?16:6;g=P(`M${-w/2} 0L-3 -100H3L${w/2} 0Z`,'#4a3628');for(let i=0;i<5;i++)g+=P(`M0 ${-145+i*20}L${15+i*5} ${-108+i*20}H${-15-i*5}Z`,i%2?'#24483a':'#2e5744')}
-  else if(tree){const c={ヤマザクラ:['#c99aa4','#e0bcc2'],イロハモミジ:['#8e3b2b','#b4603a']}[name]||['#35603a','#4f7a45'];g=P('M-5 0L-3 -75H3L5 0Z','#55412f')+P('M0 -55L-18 -82M0 -62L18 -90','#55412f',3);for(let i=0;i<28;i++)g+=C((rnd()-.5)*70,-95+(rnd()-.5)*46,6+rnd()*9,c[i%2])}
-  else if(name==='ワラビ'){for(let i=-3;i<=3;i++)g+=P(`M0 0Q${i*7} -38 ${i*14} ${-20+Math.abs(i)*3}`,'#5d8a4c',3)}
-  else if(name==='スギゴケ'){for(let i=0;i<24;i++)g+=C((rnd()-.5)*40,-rnd()*7,3+rnd()*3,i%2?'#4f7236':'#6b8c42')}
-  else if(name==='ヤマツツジ'){for(let i=0;i<22;i++)g+=C((rnd()-.5)*36,-6-rnd()*20,i%3?6:3,i%3?'#3d6338':'#c4523f')}
-  else if(name==='フジ'){g=P('M0 0C-15 -30 15 -55 0 -85','#55412f',3);for(let i=0;i<24;i++)g+=C((i%4-1.5)*11+rnd()*4,-85+rnd()*32,3,i%2?'#8d7bb0':'#a999c6')}
-  else if(name==='シイタケ'){for(const x of[-7,8])g+=P(`M${x-2} 0V-10H${x+2}V0Z`,'#d8cbb0')+P(`M${x-9} -9Q${x} -23 ${x+9} -9Z`,'#8a5a38')}
-  else{const fl={ノギク:'#c9c3e6',ギンリョウソウ:'#e8eee6'}[name];for(let i=0;i<7;i++){const dx=(i-3)*5,h=16+rnd()*18;g+=P(`M${dx/2} 0Q${dx/2} ${-h/2} ${dx} ${-h}`,fl&&name!=='ノギク'?fl:'#8f9a58',1.6)+C(dx,-h,fl?3.5:1.8,fl||'#cbb783')}}
-  return {z,svg:`<g transform="translate(${x} ${185+z*105}) scale(${k*1.4})" opacity="${.45+z*.55}">${g}</g>`}
- }).sort((a,b)=>a.z-b.z);
- // 背景の林と地面（記録の数には含めない景色）
- let m=7;const R=()=>(m=m*48271%2147483647)/2147483647,O=(x,y,rx,ry,c,o=1)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity="${o}"/>`;
- let back='',floor='',top='';
- [['#7f9a86',26,2.5,182],['#4d6a57',16,5,194],['#263b2e',9,10,208]].forEach(([c,n,w,base],l)=>{
-  let g='';for(let i=0;i<n;i++){const x=(i+R())*400/n,t=w*(.6+R()*.8),lean=(R()-.5)*14;g+=`<path d="M${x-t} ${base+R()*10}Q${x-t/3} 100 ${x+lean-t/3} -10H${x+lean+t/3}Q${x+t/3} 100 ${x+t} ${base+R()*10}Z" fill="${c}"/>`;
-   for(let j=0;j<9;j++)g+=O(x+lean+(R()-.5)*60,R()*(70-l*12),6+R()*16,4+R()*9,c,.75)}
-  back+=`<g filter="url(#b${l})">${g}</g><rect y="${90+l*30}" width="400" height="110" fill="url(#mist)"/>`});
- for(let i=0;i<900;i++){const t=R()**.8,y=184+t*116;floor+=O(R()*400,y,.6+t*3*R(),.4+t*1.3*R(),['#3b4a25','#52632f','#5a4429','#1c2a1a','#6f5b34','#40603a'][i%6],.85)}
- for(const [x,y,r] of [[40,235,20],[345,210,13],[365,272,26]])floor+=O(x,y+r*.45,r*1.2,r*.3,'#000',.35)+O(x,y,r,r*.6,'#4b524a')+O(x-r*.15,y-r*.3,r*.75,r*.3,'#587038');
- floor+=`<path d="M85 262L215 238" stroke="#3d2d20" stroke-width="15" stroke-linecap="round"/><path d="M88 256L212 233" stroke="#56703a" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 6 3 7"/>`;
- for(let i=0;i<220;i++)top+=O(R()*400,R()**2*65-8,3+R()*8,2+R()*4,['#101d15','#1b2f21','#2b4630'][i%3]);
- const blur=(id,v)=>`<filter id="${id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${v}"/></filter>`;
- $('forest').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="あなたの森"><defs>${blur('b0',2.2)+blur('b1',1.1)+blur('b2',.3)+blur('ray',7)}<linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#c3cfae"/><stop offset=".7" stop-color="#6d8a72"/></linearGradient><linearGradient id="mist" x2="0" y2="1"><stop offset="0" stop-color="#b9cbb4" stop-opacity="0"/><stop offset=".7" stop-color="#b9cbb4" stop-opacity=".22"/><stop offset="1" stop-color="#b9cbb4" stop-opacity="0"/></linearGradient><linearGradient id="soil" x2="0" y2="1"><stop offset="0" stop-color="#47583c"/><stop offset="1" stop-color="#141c10"/></linearGradient><radialGradient id="edge" r=".75"><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".65"/></radialGradient></defs><rect width="400" height="300" fill="url(#sky)"/>${back}<path d="M0 188Q100 172 200 186T400 180V300H0Z" fill="url(#soil)"/>${floor}${items.map(i=>i.svg).join('')}${top}<path d="M70 0H105L225 300H145ZM225 0H243L355 300H305Z" fill="#fff3c4" opacity=".13" filter="url(#ray)"/><rect width="400" height="300" fill="url(#edge)"/></svg>`;
+ const cv=document.createElement('canvas');cv.width=800;cv.height=600;cv.setAttribute('aria-label','あなたの森');const g=cv.getContext('2d');
+ let n=7;const R=()=>(n=n*48271%2147483647)/2147483647,pick1=a=>a[Math.floor(R()*a.length)];
+ const dot=(x,y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,R()*3.14,0,6.29);g.fill()};
+ const line=(x,y,cx,cy,ex,ey,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(cx,cy,ex,ey);g.stroke()};
+ const leaves=(x,y,r,cs,num,s)=>{for(let i=0;i<num;i++){const a=R()*6.29,d=Math.sqrt(R())*r,dy=Math.sin(a)*d*.7;dot(x+Math.cos(a)*d,y+dy,s*(.6+R()),s*.5,cs[dy<-r*.2?2:dy<r*.25?1:0])}};
+ const bark=(x,y,h,w,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w*.35,y-h*.2,x-w*.3,y-h);g.lineTo(x+w*.3,y-h);g.quadraticCurveTo(x+w*.35,y-h*.2,x+w,y);g.fill();
+  for(let i=0;i<w*h/22;i++){const t=R(),px=x+(R()-.5)*w*.55,py=y-t*h;line(px,py,px+1,py-4,px,py-4-R()*8,pick1(['#2b2118aa','#8a775c66','#52683a77']),1.2)}};
+ const branch=(x,y,len,a,w,d,cs)=>{const ex=x+Math.cos(a)*len,ey=y+Math.sin(a)*len;line(x,y,(x+ex)/2+(R()-.5)*12,(y+ey)/2,ex,ey,'#4a392a',w);
+  if(d){branch(ex,ey,len*.75,a-.3-R()*.5,w*.65,d-1,cs);branch(ex,ey,len*.75,a+.3+R()*.5,w*.65,d-1,cs)}if(d<2)leaves(ex,ey,len*1.3,cs,70,3.2)};
+ let gr=g.createLinearGradient(0,0,0,430);gr.addColorStop(0,'#d3dcc0');gr.addColorStop(1,'#5f7d66');g.fillStyle=gr;g.fillRect(0,0,800,600);
+ [['#8ea893',34,5,370,4],['#566f5b',20,11,400,2],['#2e4234',9,22,430,.6]].forEach(([c,num,w,base,blur])=>{g.filter=`blur(${blur}px)`;
+  for(let i=0;i<num;i++){const x=(i+R())*800/num;bark(x,base+R()*20,460,w*(.5+R()*.8),c);for(let j=0;j<5;j++)leaves(x+(R()-.5)*120,R()*170,34,[c,c,c],45,5)}
+  g.filter='none';g.fillStyle='#c4d6c01c';g.fillRect(0,150,800,300)});
+ gr=g.createLinearGradient(0,370,0,600);gr.addColorStop(0,'#566746');gr.addColorStop(1,'#151d10');g.fillStyle=gr;g.fillRect(0,385,800,215);
+ for(let i=0;i<5000;i++){const t=R()**.8,y=380+t*220;dot(R()*800,y,1+t*6*R(),.7+t*2.5*R(),pick1(['#3b4a25','#5c7035','#5a4429','#1c2a1a','#7a6236','#40603a','#8a5b2e']))}
+ for(let i=0;i<700;i++){const t=R(),x=R()*800,y=390+t*210,h=4+t*20;line(x,y,x,y-h*.7,x+(R()-.5)*h,y-h,pick1(['#4d6b30','#77904a','#2f4a26']),.6+t)}
+ line(150,540,290,505,440,478,'#3d2d20',30);for(let i=0;i<500;i++){const t=R();dot(150+t*290+R()*8,532-t*62+R()*10,3,2,pick1(['#56703a','#6f8a45','#3d5530']))}
+ const items=list.map(r=>{n=r.id%2147483647||1;R();R();const name=r.sp||(SP.find(p=>p[1]===r.plant)||SP[5])[0];
+  const tree=['ブナ','スギ','屋久杉','ヤマザクラ','イロハモミジ'].includes(name),z=tree?R()*.65:.3+R()*.7;return{name,z,x:40+R()*720,seed:n}}).sort((a,b)=>a.z-b.z);
+ for(const {name,z,x,seed} of items){n=seed;g.save();g.translate(x,390+z*190);const k=.55+z*.8;g.scale(k,k);dot(0,2,28,5,'#0005');
+  if(name==='スギ'||name==='屋久杉'){const big=name==='屋久杉';bark(0,0,260,big?34:13,'#5a3f2d');for(let i=0;i<14;i++){const y=-290+i*15,w=12+i*5;for(let j=0;j<5;j++)leaves((R()-.5)*w*1.6,y+R()*14,9+i,['#19352a','#28503a','#43704a'],28,2.6)}}
+  else if(['ブナ','ヤマザクラ','イロハモミジ'].includes(name)){bark(0,0,110,13,name==='ブナ'?'#77736a':'#4f3b2c');const cs={ヤマザクラ:['#a9707f','#d9a9b4','#f1d8da'],イロハモミジ:['#6e271d','#a4432a','#d07a3c']}[name]||['#22401f','#41672f','#75984a'];for(const a of[-2.3,-1.57,-.85])branch(0,-100,55,a,8,2,cs)}
+  else if(name==='ワラビ'){for(let i=-4;i<=4;i++){const ex=i*17,ey=-28-R()*25+Math.abs(i)*3;line(0,0,ex*.4,ey*1.5,ex,ey,'#4f7a3a',2);for(let t=.2;t<1;t+=.07){const px=2*t*(1-t)*ex*.4+t*t*ex,py=2*t*(1-t)*ey*1.5+t*t*ey;for(const s of[-1,1])line(px,py,px+s*5,py,px+s*10*(1.1-t),py+5,pick1(['#4f7a3a','#6f9a4c']),2.2)}}}
+  else if(name==='スギゴケ')leaves(0,-6,30,['#2f4a22','#55762f','#8aa84a'],420,2)
+  else if(name==='ヤマツツジ'){leaves(0,-24,34,['#213c22','#3b5e32','#5b8042'],260,3.5);leaves(0,-30,30,['#8f2f24','#c4523f','#e0785a'],60,3)}
+  else if(name==='フジ'){line(0,0,-35,-60,0,-130,'#55412f',7);leaves(0,-130,38,['#2c4a28','#4a6e38','#759750'],180,4);for(let i=0;i<7;i++){const px=-36+i*12;for(let j=0;j<22;j++)dot(px+(R()-.5)*8*(1-j/25),-122+j*3+(i%3)*8,2.6,2.2,pick1(['#7b69a3','#a28fc4','#c5b6da']))}}
+  else if(name==='シイタケ'){for(const[px,s]of[[-13,1],[9,1.3]]){bark(px,0,20*s,5*s,'#d8ccb2');dot(px,-19*s,1,1,'#0000');g.fillStyle='#7d4f2e';g.beginPath();g.ellipse(px,-18*s,15*s,11*s,0,3.14,6.29);g.fill();for(let i=0;i<14;i++)dot(px+(R()-.5)*20*s,-21*s-R()*5*s,1.5,1,'#c7a27a')}}
+  else{const c={ノギク:'#d8d2f0',ギンリョウソウ:'#eef3ea'}[name];for(let i=0;i<12;i++){const dx=(R()-.5)*60,h=20+R()*38;line(dx*.3,0,dx*.4,-h*.7,dx,-h,name==='ギンリョウソウ'?c:'#8c9856',name==='ギンリョウソウ'?4:1.5);
+    if(name==='ススキ')for(let j=0;j<14;j++)line(dx,-h,dx+8,-h-8,dx+8+R()*9,-h+R()*8,'#d9cba0',.8);else{for(let j=0;j<9;j++)dot(dx+Math.cos(j*.7)*3,-h+Math.sin(j*.7)*3,2.8,1.3,c);dot(dx,-h,2,2,'#d3ad45')}}}
+  g.restore()}
+ n=99;for(let i=0;i<16;i++)leaves(R()*800,R()*40,45,['#0e1b12','#1b2f21','#33502f'],90,6);
+ g.globalCompositeOperation='lighter';g.filter='blur(14px)';g.fillStyle='#fff0b41f';for(const[x,w]of[[130,60],[430,35],[560,80]]){g.beginPath();g.moveTo(x,0);g.lineTo(x+w,0);g.lineTo(x+w+180,600);g.lineTo(x+110,600);g.fill()}
+ for(let i=0;i<90;i++)dot(R()*800,120+R()*360,1.2,1.2,'#fff3c055');g.filter='none';g.globalCompositeOperation='source-over';
+ gr=g.createRadialGradient(400,280,220,400,300,560);gr.addColorStop(0,'#0000');gr.addColorStop(1,'#000b');g.fillStyle=gr;g.fillRect(0,0,800,600);
+ $('forest').replaceChildren(cv);
 }
 function render(){
  drawDex();
@@ -125,5 +131,10 @@ $('form').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormDat
 if(plan)for(const k in plan)$('plan').elements[k].value=plan[k];
 $('plan').onsubmit=e=>{e.preventDefault();plan=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));
  try{localStorage.setItem(KEY+'-plan',JSON.stringify(plan))}catch(e){alert('保存できませんでした')}page='HOME';render()};
+let assets={};try{assets=JSON.parse(localStorage.getItem(KEY+'-assets'))||{}}catch(e){}
+const total=()=>$('total').textContent=yen(Object.values(assets).reduce((a,v)=>a+v,0));
+for(const k in assets)$('assets').elements[k].value=assets[k];total();
+$('assets').onsubmit=e=>{e.preventDefault();assets=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));
+ try{localStorage.setItem(KEY+'-assets',JSON.stringify(assets))}catch(e){alert('保存できませんでした')}total();page='HOME';render()};
 cats();$('form').date.value=today();render();
 </script></body></html>
