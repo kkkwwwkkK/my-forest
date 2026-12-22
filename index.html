@@ -6,13 +6,14 @@ main{max-width:640px;margin:auto;padding:20px 16px 100px}h1{font:500 1.4rem Geor
 h2{font-size:.9rem;color:#a9b8ac;margin:0}section,form{background:#152019;border-radius:12px;padding:18px;margin-bottom:16px}
 strong{display:block;font-size:2.2rem}
 input,select,button{font:inherit;color:inherit;background:#1d2b22;border:1px solid #33463a;border-radius:8px;padding:10px}
-form>*{width:100%;margin-top:10px}button.on{background:#9caf96;color:#0b1410}
+label{display:block}label>input{width:100%}form>*{width:100%;margin-top:10px}button.on{background:#9caf96;color:#0b1410}
 .row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #26372c;padding:10px 0}.row span{flex:1}small{display:block;color:#a9b8ac}
 #forest{display:flex;flex-wrap:wrap;align-items:flex-end;min-height:180px;border-bottom:14px solid #2f4a32;border-radius:8px;background:linear-gradient(160deg,#2b4535,#0f1c15 60%)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:#0b1410;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;font-size:.7rem;padding:10px 0}[hidden]{display:none!important}
 </style></head><body><main>
 <h1>MY FOREST</h1>
+<section data-p="HOME"><h2>今日使える金額</h2><strong id="day"></strong><h2>今週使える金額</h2><strong id="week"></strong><small id="note"></small></section>
 <section data-p="HOME"><h2>今月の収入</h2><strong id="inc"></strong><h2>今月の支出</h2><strong id="exp"></strong></section>
 <section data-p="HOME FOREST"><h2 id="count"></h2><div id="forest"></div></section>
 <form data-p="RECORD" id="form">
@@ -21,7 +22,11 @@ nav button{flex:1;font-size:.7rem;padding:10px 0}[hidden]{display:none!important
 <select name="category" id="cat"></select><input name="date" type="date" required><input name="memo" placeholder="メモ（任意）"><button class="on">記録する</button></form>
 <section data-p="HOME RECORD"><h2>記録</h2><div id="list"></div></section>
 <section data-p="ASSETS"><h2>資産管理</h2><p>次の段階で作ります。</p></section>
-<section data-p="GOALS"><h2>貯金目標・分析</h2><p>次の段階で作ります。</p></section>
+<form data-p="GOALS" id="plan"><h2>今月の予算を決める</h2>
+<label>今月の収入の見込み（円）<input name="income" type="number" inputmode="numeric" min="0" required></label>
+<label>固定費の合計（家賃・光熱費・通信費）<input name="fixed" type="number" inputmode="numeric" min="0" required></label>
+<label>今月ためたい金額（円）<input name="save" type="number" inputmode="numeric" min="0" required></label>
+<button class="on">保存する</button></form>
 <nav id="nav"></nav></main>
 <script>
 const KEY='my-forest-v1',$=id=>document.getElementById(id);
@@ -33,7 +38,19 @@ try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){alert('保存できませんでした')}};
 function cats(){$('cat').replaceChildren(...CATS[$('type').value].map(c=>new Option(c)))}
 function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+let plan=null;try{plan=JSON.parse(localStorage.getItem(KEY+'-plan'))}catch(e){}
+function budget(){
+ if(!plan){$('day').textContent=$('week').textContent='未設定';$('note').textContent='下の「GOALS」で今月の予算を決めてください。';return}
+ const t=today(),now=new Date(),end=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),d=now.getDate();
+ const start=Math.max(1,d-(now.getDay()+6)%7),last=Math.min(end,d+(7-now.getDay())%7),from=t.slice(0,8)+String(start).padStart(2,'0');
+ const used=f=>list.filter(r=>r.type==='支出'&&!['家賃','光熱費','通信費'].includes(r.category)&&r.date>=f&&r.date<=t).reduce((a,r)=>a+r.amount,0);
+ const free=plan.income-plan.fixed-plan.save-used(t.slice(0,8)+'01'),td=used(t),wk=used(from);
+ $('day').textContent=yen(Math.floor((free+td)/(end-d+1)-td));
+ $('week').textContent=yen(Math.floor((free+wk)*(last-start+1)/(end-start+1)-wk));
+ $('note').textContent=`今月の残り予算 ${yen(free)}（月末まで）。実際の残高ではありません。`;
+}
 function render(){
+ budget();
  document.querySelectorAll('[data-p]').forEach(e=>e.hidden=!e.dataset.p.split(' ').includes(page));
  for(const [id,t] of [['inc','収入'],['exp','支出']])$(id).textContent=yen(list.filter(r=>r.type===t&&r.date.startsWith(today().slice(0,7))).reduce((a,r)=>a+r.amount,0));
  $('count').textContent=`森の様子：植物 ${list.length} 株`;
@@ -52,5 +69,8 @@ $('form').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormDat
  const choices=PLANTS.filter(p=>p!==list[list.length-1]?.plant);
  list.push({...f,amount:Number(f.amount),id:Date.now(),plant:choices[Math.floor(Math.random()*choices.length)]});
  save();e.target.reset();cats();e.target.date.value=today();render()};
+if(plan)for(const k in plan)$('plan').elements[k].value=plan[k];
+$('plan').onsubmit=e=>{e.preventDefault();plan=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));
+ try{localStorage.setItem(KEY+'-plan',JSON.stringify(plan))}catch(e){alert('保存できませんでした')}page='HOME';render()};
 cats();$('form').date.value=today();render();
 </script></body></html>
