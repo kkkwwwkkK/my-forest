@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MY FOREST</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1410;color:#eef2ee;font:16px/1.7 system-ui,sans-serif;color-scheme:dark}
+main{max-width:640px;margin:auto;padding:20px 16px 100px}h1{font:500 1.4rem Georgia,serif;letter-spacing:.15em}
+h2{font-size:.9rem;color:#a9b8ac;margin:0}section,form{background:#152019;border-radius:12px;padding:18px;margin-bottom:16px}
+strong{display:block;font-size:2.2rem}
+input,select,button{font:inherit;color:inherit;background:#1d2b22;border:1px solid #33463a;border-radius:8px;padding:10px}
+form>*{width:100%;margin-top:10px}button.on{background:#9caf96;color:#0b1410}
+.row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #26372c;padding:10px 0}.row span{flex:1}small{display:block;color:#a9b8ac}
+#forest{display:flex;flex-wrap:wrap;align-items:flex-end;min-height:180px;border-bottom:14px solid #2f4a32;border-radius:8px;background:linear-gradient(160deg,#2b4535,#0f1c15 60%)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:#0b1410;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;font-size:.7rem;padding:10px 0}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>MY FOREST</h1>
+<section data-p="HOME"><h2>今月の収入</h2><strong id="inc"></strong><h2>今月の支出</h2><strong id="exp"></strong></section>
+<section data-p="HOME FOREST"><h2 id="count"></h2><div id="forest"></div></section>
+<form data-p="RECORD" id="form">
+<select name="type" id="type"><option>支出</option><option>収入</option></select>
+<input name="amount" type="number" inputmode="numeric" min="1" placeholder="金額（円）" required>
+<select name="category" id="cat"></select><input name="date" type="date" required><input name="memo" placeholder="メモ（任意）"><button class="on">記録する</button></form>
+<section data-p="HOME RECORD"><h2>記録</h2><div id="list"></div></section>
+<section data-p="ASSETS"><h2>資産管理</h2><p>次の段階で作ります。</p></section>
+<section data-p="GOALS"><h2>貯金目標・分析</h2><p>次の段階で作ります。</p></section>
+<nav id="nav"></nav></main>
+<script>
+const KEY='my-forest-v1',$=id=>document.getElementById(id);
+const CATS={支出:['食費','交通費','娯楽','交際費','日用品','家賃','光熱費','通信費','その他'],収入:['給料','アルバイト','お小遣い','臨時収入','その他']};
+const PLANTS=['🌳','🌲','🌿','☘️','🌼','🌾','🪴','🍃','🍄'];
+const today=()=>new Date().toLocaleDateString('sv-SE'),yen=n=>n.toLocaleString('ja-JP')+'円';
+let list=[],page='HOME';
+try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){alert('保存できませんでした')}};
+function cats(){$('cat').replaceChildren(...CATS[$('type').value].map(c=>new Option(c)))}
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function render(){
+ document.querySelectorAll('[data-p]').forEach(e=>e.hidden=!e.dataset.p.split(' ').includes(page));
+ for(const [id,t] of [['inc','収入'],['exp','支出']])$(id).textContent=yen(list.filter(r=>r.type===t&&r.date.startsWith(today().slice(0,7))).reduce((a,r)=>a+r.amount,0));
+ $('count').textContent=`森の様子：植物 ${list.length} 株`;
+ $('forest').replaceChildren(...list.map(r=>{const s=el('span',r.plant);s.style.fontSize=22+r.id%5*7+'px';return s}));
+ const sorted=[...list].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ $('list').replaceChildren(...(page==='HOME'?sorted.slice(0,5):sorted).map(r=>{
+  const row=el('div',''),name=el('span',r.category),del=el('button','削除');row.className='row';
+  name.append(el('small',r.date+' '+r.memo));
+  del.onclick=()=>{if(confirm('この記録を削除しますか？')){list=list.filter(x=>x.id!==r.id);save();render()}};
+  row.append(name,el('b',(r.type==='収入'?'＋':'−')+yen(r.amount)),del);return row}));
+ if(!list.length)$('list').textContent='まだ記録がありません。RECORDから追加してください。';
+ $('nav').replaceChildren(...['HOME','RECORD','ASSETS','FOREST','GOALS'].map(p=>{const b=el('button',p);if(p===page)b.className='on';b.onclick=()=>{page=p;render()};return b}));
+}
+$('type').onchange=cats;
+$('form').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+ const choices=PLANTS.filter(p=>p!==list[list.length-1]?.plant);
+ list.push({...f,amount:Number(f.amount),id:Date.now(),plant:choices[Math.floor(Math.random()*choices.length)]});
+ save();e.target.reset();cats();e.target.date.value=today();render()};
+cats();$('form').date.value=today();render();
+</script></body></html>
